@@ -14,7 +14,7 @@ int main()
     clubManager management;
     cout << "\n\t<<< WELCOME TO CHESS CLUB PORTAL >>>" << endl;
     int userResponse = 9;//arbitrary response
-    while (userResponse) {
+    while (userResponse != 0 && userResponse != 11) {
         generatePrompt();
         userResponse = takeInput();
         processRequest(userResponse, management);
@@ -22,7 +22,7 @@ int main()
     return 0;
 }
 void generatePrompt() {
-    cout << "\tHow can we serve you now? Press:(0-8) " << endl;
+    cout << "\tHow can we serve you now? Press:(1-11) " << endl;
     cout << "\\_______________________________________________________/\n";
     cout << "\t1. New Registeration" << endl;
     cout << "\t2. Find Player's Profile" << endl;
@@ -32,7 +32,10 @@ void generatePrompt() {
     cout << "\t6. Display Alphabetical Roaster" << endl;
     cout << "\t7. Display LeaderBoard" << endl;
     cout << "\t8. Find K-Nearest matchmacking opponents" << endl;
-    cout << "\t0. Quit" << endl;
+    cout << "\n--- PART B: FRIEND LOOKUP & TOP-K LEADERBOARD ---" << endl;
+    cout << "\t9. Find Player Profile (by Username - Hash Table O(1))" << endl;
+    cout << "\t10. Display Top-K Leaderboard (Max-Heap)" << endl;
+    cout << "\t11. Exit" << endl;
     cout << "\\______________________________________________________/\n";
 }
 int takeInput() {
@@ -159,6 +162,21 @@ void processRequest(int choice, clubManager& manager) {
             break;
         }
         manager.revealNearbyPlayers(name, k);
+        break;
+    case 9:
+        cout << "\nPlayer Username: ";
+        cin >> name;
+        manager.revealPlayerByHash(name);
+        break;
+    case 10:
+        cout << "\nHow many top players (k): ";
+        if (!takeNumber(k)) {
+            cout << "k must be a number!" << endl;
+            break;
+        }
+        manager.revealTopK(k);
+        break;
+    case 11:
         break;
     default:
         cout << "Invalid Choice!Try Again...\n";

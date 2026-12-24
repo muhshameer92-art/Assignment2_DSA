@@ -8,6 +8,8 @@
 #include "NoticeBoard.h"
 #include "ChessPlayerDirectory.h"
 #include "LeaderBoard.h"
+#include "HashTable.h"
+#include "MaxHeap.h"
 using namespace std;
 
 class clubManager {
@@ -16,6 +18,8 @@ private:
 	NoticeBoard list;
 	chessPlayerDirectory indexBST;
 	leaderBoard rankingAVL;
+	HashTable nameTable;
+	MaxHeap scoreHeap;
 	int nextPlayerID;
 public:
 	clubManager() {
@@ -39,12 +43,18 @@ public:
 			cout << "Username taken\n";
 			return;
 		}
+		if (nameTable.isFull()) {
+			cout << "Server capacity reached, hash table is full!" << endl;
+			return;
+		}
 		nextPlayerID++;
 		person* p = new person(nextPlayerID, user, scr, win, loss, draw);
 		players.push_back(p);
 		list.push_front(p);//newest registration sits at the head
 		indexBST.insert(p);
 		rankingAVL.insert(p);
+		nameTable.insertPlayer(p);
+		scoreHeap.insert(p);
 		cout << "Player registered successfully!" << endl;
 	}
 	void removePlayer(string user) {
@@ -61,6 +71,8 @@ public:
 		}
 		//unlink from every structure BEFORE deleting the record
 		rankingAVL.remove(target);
+		nameTable.removeByName(target->getUsername());
+		scoreHeap.removePlayer(target);
 		indexBST.remove(target);
 		list.remove(target->getPlayerID());
 		vector<person*> temp;
@@ -122,6 +134,7 @@ public:
 		//new keys back into the AVL
 		rankingAVL.insert(p1);
 		rankingAVL.insert(p2);
+		scoreHeap.rebuildHeap();
 		cout << *p1 << endl;
 		cout << *p2 << endl;
 	}
@@ -169,6 +182,25 @@ public:
 			return;
 		}
 		cout << *found << endl;
+	}
+	// revealPlayerByHash shows a profile using the hash table, O(1) average
+	void revealPlayerByHash(string name) {
+		if (name == "") {
+			cout << "No player is mentioned!" << endl;
+			return;
+		}
+		transform(name.begin(), name.end(), name.begin(), ::toupper);
+		person* found = nameTable.searchByName(name);
+		if (!found) {
+			cout << "Player not found!" << endl;
+			return;
+		}
+		cout << "Found through hash table:" << endl;
+		cout << *found << endl;
+	}
+	// revealTopK shows the top k players from the max heap, O(n + k log n)
+	void revealTopK(int k) {
+		scoreHeap.displayTopK(k);
 	}
 	void revealNearbyPlayers(string name, int k) {
 		transform(name.begin(), name.end(), name.begin(), ::toupper);

@@ -144,7 +144,9 @@
   <ItemGroup>
     <ClInclude Include="ChessPlayerDirectory.h" />
     <ClInclude Include="ClubManager.h" />
+    <ClInclude Include="HashTable.h" />
     <ClInclude Include="LeaderBoard.h" />
+    <ClInclude Include="MaxHeap.h" />
     <ClInclude Include="NoticeBoard.h" />
     <ClInclude Include="person.h" />
     <ClInclude Include="vector.h" />
