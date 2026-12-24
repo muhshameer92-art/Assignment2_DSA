@@ -148,7 +148,7 @@ async function rosterScreen() {
 
   // Filters the loaded players by the search box and shows them.
   function draw() {
-    const text = search.value.trim().toUpperCase();
+    const text = cleanName(search.value);
     const shown = players.filter((p) => p.username.includes(text));
     summary.textContent = plural(shown.length, "player") + (range ? ` from ${range.from} to ${range.to}` : "");
     clearButton.hidden = !range;
@@ -189,7 +189,7 @@ async function rosterScreen() {
     onsubmit: (event) => {
       event.preventDefault(); // stop the browser from reloading the page
       runAction(showButton, rangeError, async () => {
-        const wanted = { from: from.value.trim().toUpperCase(), to: to.value.trim().toUpperCase() };
+        const wanted = { from: cleanName(from.value), to: cleanName(to.value) };
         players = await api.getPlayersInRange(wanted.from, wanted.to);
         range = wanted;
         draw();
@@ -201,7 +201,7 @@ async function rosterScreen() {
     showButton, clearButton);
 
   const newName = el("input", {
-    id: "new-name", autocomplete: "off", autocapitalize: "characters", maxlength: 20, "aria-describedby": "name-hint",
+    id: "new-name", autocomplete: "off", autocapitalize: "characters", "aria-describedby": "name-hint",
   });
   const registerError = errorLine();
   const registerButton = el("button", {}, "Register player");
@@ -220,7 +220,7 @@ async function rosterScreen() {
     el("h2", {}, "New player"),
     el("label", { for: "new-name" }, "Username"),
     newName,
-    el("p", { class: "hint", id: "name-hint" }, "Letters, digits, _ or -. Saved in capitals."),
+    el("p", { class: "hint", id: "name-hint" }, "Spaces are allowed. Saved in capitals."),
     registerError,
     registerButton);
 
@@ -394,8 +394,8 @@ async function matchScreen(username) {
     }
   }
 
-  const known = players.some((p) => p.username === (username || "").toUpperCase());
-  const first = side("player-1", "Player 1", "light", known ? username.toUpperCase() : "");
+  const chosen = cleanName(username);
+  const first = side("player-1", "Player 1", "light", chosen);
   const second = side("player-2", "Player 2", "dark", "");
   const error = errorLine();
   const verdict = el("p", { class: "verdict", role: "status" });
@@ -446,7 +446,7 @@ async function nearbyScreen(username) {
   const players = await api.getPlayers();
   if (players.length < 2) return [heading("Nearby opponents"), needPlayers("There are no opponents to compare yet.")];
 
-  const chosen = (username || "").toUpperCase();
+  const chosen = cleanName(username);
   const select = playerSelect("nearby-player", players, chosen);
   const k = el("input", { id: "nearby-k", type: "number", min: 1, step: 1, value: 3, inputmode: "numeric" });
   const button = el("button", {}, "Find opponents");

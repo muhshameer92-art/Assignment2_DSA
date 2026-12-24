@@ -128,7 +128,7 @@ th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); }
 .rank { width: 64px; font-variant-numeric: tabular-nums; }
 td.rank { font-weight: 700; }
 td.action { padding: 0; width: 1%; text-align: right; }
-.name { display: inline-block; font-weight: 700; overflow-wrap: anywhere; }
+.name { display: inline-block; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ---------- Key figures ---------- */
 .figures { display: flex; flex-wrap: wrap; margin: 0 0 28px; background: var(--pale); }
@@ -182,6 +182,7 @@ progress::-moz-progress-bar { background: var(--action); }
   background: var(--ink);
   color: var(--bg);
   border-radius: 4px;
+  overflow-wrap: anywhere;
   visibility: hidden;
 }
 #toast.show { visibility: visible; }

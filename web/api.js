@@ -16,6 +16,12 @@ class ApiError extends Error {
   }
 }
 
+// The same clean-up as cleanName() in ClubManager.h: removes spaces around the
+// name and capitalizes a-z. Other letters, such as é, stay as they are.
+function cleanName(name) {
+  return name.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "").replace(/[a-z]/g, (letter) => letter.toUpperCase());
+}
+
 /* ---------- Version 1: the C++ server ---------- */
 
 async function request(method, path, body) {
@@ -71,7 +77,7 @@ const samplePlayers = [
   { id: 1, username: "ZAIN", score: -25, wins: 3, losses: 4, draws: 3 },
   { id: 2, username: "SARA", score: 153, wins: 10, losses: 3, draws: 6 },
   { id: 3, username: "ALI", score: 46, wins: 6, losses: 4, draws: 3 },
-  { id: 4, username: "KNIGHT_RIDER", score: -49, wins: 3, losses: 6, draws: 3 },
+  { id: 4, username: "KNIGHT RIDER", score: -49, wins: 3, losses: 6, draws: 3 },
   { id: 5, username: "HINA", score: -22, wins: 2, losses: 3, draws: 2 },
   { id: 6, username: "OMAR", score: -74, wins: 3, losses: 6, draws: 4 },
   { id: 7, username: "BISHOP7", score: 36, wins: 9, losses: 6, draws: 2 },
@@ -97,7 +103,7 @@ function toPlayer(p) {
 }
 
 function findSample(username) {
-  const name = username.trim().toUpperCase();
+  const name = cleanName(username);
   const found = samplePlayers.find((p) => p.username === name);
   if (!found) throw new ApiError("not_found", `${name || "That player"} is not registered.`);
   return found;
@@ -125,8 +131,8 @@ const sampleApi = {
   },
 
   async getPlayersInRange(from, to) {
-    const low = from.trim().toUpperCase();
-    const high = to.trim().toUpperCase();
+    const low = cleanName(from);
+    const high = cleanName(to);
     if (!low || !high) throw new ApiError("invalid_range", "Fill in both From and To.");
     if (low > high) throw new ApiError("invalid_range", "From must come before To in the alphabet.");
     return (await this.getPlayers()).filter((p) => p.username >= low && p.username <= high);
@@ -137,9 +143,13 @@ const sampleApi = {
   },
 
   async registerPlayer(username) {
-    const name = username.trim().toUpperCase();
-    if (!/^[A-Z0-9_-]{1,20}$/.test(name)) {
-      throw new ApiError("invalid_username", "Use 1 to 20 letters, digits, _ or -, with no spaces.");
+    const name = cleanName(username);
+    if (name === "") throw new ApiError("invalid_username", "Enter a username.");
+    if (/[\x00-\x1f\x7f]/.test(name)) {
+      throw new ApiError("invalid_username", "A username can't contain tabs, line breaks or control characters.");
+    }
+    if (name === "." || name === "..") { // these have a special meaning in web addresses
+      throw new ApiError("invalid_username", "A username can't be only . or ..");
     }
     if (samplePlayers.some((p) => p.username === name)) {
       throw new ApiError("username_taken", `${name} is already taken. Try another username.`);

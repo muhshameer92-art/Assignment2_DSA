@@ -28,10 +28,12 @@ An empty list is `{ "players": [] }` with status 200, not an error.
 { "error": { "code": "not_found", "message": "Player not found!" } }
 ```
 
-**Usernames** are not case sensitive. `clubManager` turns them into capitals, so replies are always in capitals.
-The page allows letters A-Z, digits, `_` and `-`, up to 20 characters. **(guess)**
-The C++ code only refuses an empty name; the console's `cin >>` cannot read a name with spaces.
-The server should make the same check on `POST /api/players`.
+**Usernames** follow `clubManager`: spaces around the name are removed, a-z become capitals, and spaces inside are allowed.
+So `ali khan` is stored and returned as `ALI KHAN`. An empty name or one with control characters is refused with `invalid_username`.
+
+In a path, usernames are percent-encoded: `/api/players/ALI%20KHAN`. A `/` in a name arrives as `%2F`.
+Browsers treat `.` and `..` in a path as folder steps, even when encoded, so the server should also refuse
+these two names on `POST /api/players` with `invalid_username`. **(guess)**
 
 ## Routes
 
