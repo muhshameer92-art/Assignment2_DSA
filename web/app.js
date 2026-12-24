@@ -1,4 +1,4 @@
-// app.js: draws the screens and reacts to clicks.
+// app.js: draws the screens and reacts to clicks. The match screen is in match.js.
 //
 // How it works:
 //   1. The address after # picks the screen, for example #/player/ALI.
@@ -21,17 +21,6 @@ function el(tag, attributes = {}, ...children) {
   }
   node.append(...children.flat().filter((child) => child != null));
   return node;
-}
-
-function pawn(className) {
-  const svgNs = "http://www.w3.org/2000/svg"; // SVG elements need their own namespace
-  const svg = document.createElementNS(svgNs, "svg");
-  svg.setAttribute("class", "pawn " + className);
-  svg.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS(svgNs, "use");
-  use.setAttribute("href", "#pawn");
-  svg.append(use);
-  return svg;
 }
 
 // 12 becomes "+12" and -5 becomes "−5" (with a real minus sign).
@@ -264,7 +253,7 @@ async function profileScreen(username) {
   return [
     el("a", { class: "back", href: "#/roster" }, "Back to roster"),
     el("div", { class: "profile-top" },
-      pawn("light"),
+      avatar(p.username),
       el("div", {},
         el("h1", {}, p.username),
         el("p", {}, `Player ID ${p.id}. Ranked ${rank} of ${leaderboard.length}.`))),
@@ -365,81 +354,6 @@ function checkedNumber(text) {
   return n;
 }
 
-/* ---------- Screen: conduct match ---------- */
-
-async function matchScreen(username) {
-  const players = await api.getPlayers();
-  if (players.length < 2) return [heading("Play a match"), needPlayers("A match needs two registered players.")];
-
-  // One side of the board. "outcome" is the area we fill in after the match.
-  function side(id, label, color, selected) {
-    const select = playerSelect(id, players, selected);
-    const outcome = el("div", { class: "outcome" });
-    const node = el("div", { class: "square " + color },
-      pawn(color),
-      el("label", { for: id }, label),
-      select,
-      outcome);
-    select.addEventListener("change", clear);
-    return { select, outcome, node };
-  }
-
-  // Clears the old result when another player is picked.
-  function clear() {
-    verdict.textContent = "";
-    error.textContent = "";
-    for (const s of [first, second]) {
-      s.outcome.replaceChildren();
-      s.node.classList.remove("winner");
-    }
-  }
-
-  const chosen = cleanName(username);
-  const first = side("player-1", "Player 1", "light", chosen);
-  const second = side("player-2", "Player 2", "dark", "");
-  const error = errorLine();
-  const verdict = el("p", { class: "verdict", role: "status" });
-  const button = el("button", {}, "Play match");
-
-  function drawOutcome(s, player, change) {
-    s.outcome.replaceChildren(
-      el("b", {}, number(player.score)),
-      el("span", {}, change === 0 ? "No change" : signed(change)),
-      el("a", { href: playerUrl(player.username) }, "View profile"));
-  }
-
-  const form = el("form", {
-    novalidate: true,
-    onsubmit: (event) => {
-      event.preventDefault();
-      clear();
-      runAction(button, error, async () => {
-        const name1 = first.select.value;
-        const name2 = second.select.value;
-        if (!name1 || !name2) throw new Error("Choose both players first.");
-        if (name1 === name2) throw new Error("A player can't play against themselves. Pick two players.");
-
-        const match = await api.playMatch(name1, name2);
-        const change = { player1: match.points, player2: -match.points, draw: 0 }[match.result];
-        drawOutcome(first, match.player1, change);
-        drawOutcome(second, match.player2, change === 0 ? 0 : -change);
-        first.node.classList.toggle("winner", match.result === "player1");
-        second.node.classList.toggle("winner", match.result === "player2");
-        verdict.textContent = match.result === "draw"
-          ? "It's a draw."
-          : `${match[match.result].username} wins by ${match.points} points.`;
-      });
-    },
-  },
-    el("div", { class: "board" }, first.node, second.node),
-    el("div", { class: "match-bar" }, button, verdict, error));
-
-  return [
-    heading("Play a match", "The club program picks the result at random: 30% player 1, 30% draw, 40% player 2."),
-    form,
-  ];
-}
-
 /* ---------- Screen: nearby opponents ---------- */
 
 async function nearbyScreen(username) {
@@ -524,7 +438,7 @@ const screens = {
   roster: rosterScreen,
   player: profileScreen,
   leaderboard: leaderboardScreen,
-  match: matchScreen,
+  match: matchScreen, // in match.js
   nearby: nearbyScreen,
   recent: recentScreen,
 };

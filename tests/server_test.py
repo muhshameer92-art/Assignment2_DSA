@@ -120,13 +120,49 @@ def test_range():
         expect_error("GET", "/api/players?" + query, 400, "invalid_range")
 
 
+def check_game(match):
+    """The game in the reply must fit the result of the match."""
+    game = match["game"]
+    check(len(game["moves"]) > 0 and len(game["start"]) == 64, "the game has moves")
+    winner = {"player1": 0, "player2": 1, "draw": None}[match["result"]]
+    mated = game["moves"][-1]["san"].endswith("#")
+    check(mated == (game["ending"] == "checkmate"), f"ending: {game['ending']}")
+    if mated:
+        check((len(game["moves"]) - 1) % 2 == winner, "the player who gave checkmate wins")
+    elif game["ending"] == "timeout":
+        check(game["clocks"][1 - winner] == 0 < game["clocks"][winner], "the player without time loses")
+    else:
+        check(winner is None, f"{game['ending']} is a draw")
+    check(game["explanation"] and game["highlight"]["text"], "the texts are there")
+
+
+def test_time_controls():
+    status, reply = send("GET", "/api/time-controls")
+    check(status == 200 and [t["name"] for t in reply["presets"]] ==
+          ["1+0", "2+1", "3+0", "3+2", "5+0", "10+0", "10+5", "15+10"], "time control presets")
+    players = {"player1": "ali", "player2": "sara"}
+    for minutes, increment, category in [(1, 0, "Bullet"), (3, 2, "Blitz"), (7, 3, "Blitz"), (8, 3, "Rapid")]:
+        wanted = {"minutes": minutes, "increment": increment}
+        status, match = send("POST", "/api/matches", {**players, "timeControl": wanted})
+        got = match["game"]["timeControl"]
+        check(status == 200 and got == {**wanted, "name": f"{minutes}+{increment}", "category": category},
+              f"time control {got}")
+        check_game(match)
+    check(send("POST", "/api/matches", players)[1]["game"]["timeControl"]["name"] == "5+0", "5+0 when left out")
+    for bad in [None, 5, {}, {"minutes": 5}, {"minutes": "5", "increment": 0}, {"minutes": 1.5, "increment": 0},
+                {"minutes": 0, "increment": 0}, {"minutes": 61, "increment": 0}, {"minutes": 5, "increment": -1},
+                {"minutes": 5, "increment": 61}, {"minutes": 10**12, "increment": 0}]:
+        expect_error("POST", "/api/matches", 400, "invalid_time", {**players, "timeControl": bad})
+
+
 def test_match():
     seen = set()
-    for _ in range(60):
+    for _ in range(80):
         before = {name: send("GET", "/api/players/" + name)[1] for name in ["ALI", "SARA"]}
         status, match = send("POST", "/api/matches", {"player1": "ali", "player2": "sara"})
         check(status == 200, "match answers 200")
         seen.add(match["result"])
+        check_game(match)
         points = match["points"]
         gained = {"player1": points, "player2": -points, "draw": 0}[match["result"]]
         check(points == 0 if match["result"] == "draw" else 10 <= points <= 30, f"points: {points}")
@@ -134,7 +170,7 @@ def test_match():
         check(match["player2"]["score"] == before["SARA"]["score"] - gained, "second player's score")
         check(match["player1"]["matchesPlayed"] == before["ALI"]["matchesPlayed"] + 1, "matches played")
         check(send("GET", "/api/players/SARA")[1] == match["player2"], "stored player equals the reply")
-    check(seen == {"player1", "player2", "draw"}, f"all three results happen in 60 matches: {seen}")
+    check(seen == {"player1", "player2", "draw"}, f"all three results happen in 80 matches: {seen}")
     check(names("/api/events") == ["SARA", "ALI", "OMAR KHAN"], "newest event first")
     check(names("/api/events?order=oldest") == ["OMAR KHAN", "ALI", "SARA"], "oldest event first")
 
@@ -223,6 +259,7 @@ def main():
         server, lines = start_server(program, web_folder, folder)
         try:
             for test in [test_empty_club, test_register_and_find, test_remove, test_range, test_match,
+                         test_time_controls,
                          test_rankings, test_unusual_requests, test_page, test_overlapping_requests, test_full_club]:
                 test()
             second, second_lines = start_server(program, web_folder, folder)

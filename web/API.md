@@ -48,7 +48,8 @@ these two names on `POST /api/players` with `invalid_username`. **(guess)**
 | `GET /api/leaderboard?order=asc` | `revealLeaderBoard` | 200, list | 400 `invalid_order` |
 | `GET /api/leaderboard/top?k=5` | `revealTopK` | 200, list | 400 `invalid_k` |
 | `GET /api/players/{username}/nearby?k=3` | `revealNearbyPlayers` | 200, list, nearest first | 400 `invalid_k`, 404 `not_found` |
-| `POST /api/matches` | `conductMatch` | 200, match result | 400 `same_player`, 404 `not_found` |
+| `GET /api/time-controls` | `timeControl::presets` | 200, presets and limits | |
+| `POST /api/matches` | `conductMatch` | 200, match result | 400 `same_player`, 400 `invalid_time`, 404 `not_found` |
 | `GET /api/events?order=newest` | `revealNoticeBoard` | 200, list, head to tail | 400 `invalid_order` |
 | `GET /api/events?order=oldest` | `revealNoticeBoardBackward` | 200, list, tail to head | 400 `invalid_order` |
 
@@ -67,18 +68,52 @@ Sent with `Content-Type: application/json`.
 `POST /api/matches`
 
 ```json
-{ "player1": "SARA", "player2": "ALI" }
+{ "player1": "SARA", "player2": "ALI", "timeControl": { "minutes": 3, "increment": 2 } }
+```
+
+`player1` plays White. `timeControl` may be left out, which gives 5 minutes and no increment.
+`minutes` is 1 to 60 for each player, `increment` is 0 to 60 seconds added after every move.
+
+### Time controls
+
+```json
+{ "presets": [ { "minutes": 1, "increment": 0, "name": "1+0", "category": "Bullet" } ],
+  "maxMinutes": 60, "maxIncrement": 60 }
 ```
 
 ### Match result
 
 ```json
-{ "result": "player1", "points": 17, "player1": { "...": "..." }, "player2": { "...": "..." } }
+{ "result": "player1", "points": 17, "player1": { "...": "..." }, "player2": { "...": "..." }, "game": { "...": "..." } }
 ```
 
 - `result` is `"player1"`, `"player2"` (the winner) or `"draw"`.
 - `points` is what the winner gained and the loser lost: 10 to 30, or 0 for a draw.
 - `player1` and `player2` are full player objects **after** the match.
+- `game` is the game of chess that decided the result.
+
+### Game
+
+Squares are numbered 0 to 63 from a8 to h1, row by row. A board is a text of 64 letters:
+`PNBRQK` for White, `pnbrqk` for Black and `.` for an empty square.
+Clocks are `[White, Black]` in milliseconds.
+
+```json
+{ "timeControl": { "minutes": 3, "increment": 2, "name": "3+2", "category": "Blitz" },
+  "opening": "Ruy Lopez",
+  "ending": "checkmate", "title": "Checkmate", "explanation": "SARA checkmated ALI. ...",
+  "highlight": { "move": 30, "text": "16. Nxd8: SARA took a queen and ..." },
+  "durationMs": 312000, "clocks": [41000, 52800], "start": "rnbqkbnrpppppppp...",
+  "moves": [ { "san": "e4", "phase": "Opening", "from": 52, "to": 36, "spentMs": 900,
+               "clocks": [181100, 180000], "squares": "rnbqkbnrpppppppp..." } ] }
+```
+
+- `ending` is `checkmate`, `timeout`, `stalemate`, `repetition`, `fifty_moves`, `insufficient_material` or
+  `timeout_draw` (time ran out, but the other player has only a king).
+- `highlight.move` counts from 0 in `moves`.
+- Some moves have more fields: `captured` (the square of the piece that was taken), `check` (the square of the king
+  in check) and `rook` (`from` and `to` of the rook when castling).
+- When time runs out, the late move is not in `moves`, and `clocks` shows 0 for that player.
 
 ## Behaviour worth knowing
 

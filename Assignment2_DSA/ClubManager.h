@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <cctype>//toupper(), iscntrl()
 #include <string>
-#include <cstdlib>//rand(), srand(), RAND_MAX (needed for the random match outcome)
-#include <ctime>//time() to seed the random generator
+#include <random>//mt19937, for the points and the players' choices during a match
 #include "vector.h"//my own vector implementation
 #include "person.h"
 #include "NoticeBoard.h"
@@ -12,6 +11,7 @@
 #include "LeaderBoard.h"
 #include "HashTable.h"
 #include "MaxHeap.h"
+#include "ChessMatch.h"
 #include "ClubResult.h"
 #include "Storage.h"
 using namespace std;
@@ -25,6 +25,7 @@ private:
 	HashTable nameTable;
 	MaxHeap scoreHeap;
 	int nextPlayerID;
+	mt19937 random;
 	Storage storage;
 	string saveFile;//empty means nothing is saved
 	//saves after a change and adds a warning to the message if that fails
@@ -61,7 +62,7 @@ private:
 public:
 	clubManager() {
 		nextPlayerID = 0;
-		srand(time(0));
+		random.seed(random_device{}());
 	}
 	~clubManager() {
 		for (int i = 0; i < players.size(); i++)
@@ -161,7 +162,8 @@ public:
 		autoSave(result);
 		return result;
 	}
-	matchResult conductMatch(string user1, string user2) {
+	// conductMatch plays a whole game of chess, user1 is White, and its ending decides who gets the points
+	matchResult conductMatch(string user1, string user2, timeControl control = timeControl()) {
 		user1 = cleanName(user1);
 		user2 = cleanName(user2);
 		if (user1 == "" || user2 == "")
@@ -180,21 +182,25 @@ public:
 				missing += user2 + " is not registered!";
 			return matchResult(clubStatus::notFound, missing);
 		}
+		if (!control.isValid())
+			return matchResult(clubStatus::invalidTime, "Choose 1 to " + to_string(timeControl::MAX_MINUTES)
+				+ " minutes and 0 to " + to_string(timeControl::MAX_INCREMENT) + " extra seconds per move!");
+		chessMatch match(user1, user2, control);
+		match.playToTheEnd(random);
 		matchResult result;
-		double P = rand();
-		P = P / RAND_MAX;
-		int points = 10 + rand() % 21;//random score between 10 and 30
+		result.game = match.getGame();
+		int points = 10 + (int)(random() % 21);//random score between 10 and 30
 		//old keys out of the AVL (keys depend on score & level)
 		rankingAVL.remove(p1);
 		rankingAVL.remove(p2);
-		if (P < 0.3) {
+		if (result.game.winner == 0) {
 			p1->update_wins();
 			p2->update_lost();
 			p1->update_score(p1->getScore() + points);
 			p2->update_score(p2->getScore() - points);
 			result.winner = user1;
 		}
-		else if (P < 0.6) {
+		else if (result.game.winner == -1) {
 			p1->update_draws();
 			p2->update_draws();
 			result.isDraw = true;

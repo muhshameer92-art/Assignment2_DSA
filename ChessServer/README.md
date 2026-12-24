@@ -3,6 +3,15 @@
 `server.cpp` runs your `clubManager` and lets the page in `web/` use it.
 The console program in `Assignment2_DSA/` is separate and still works on its own.
 
+A match is a full game of chess, played by the C++ code in `Assignment2_DSA/`:
+
+- `ChessBoard.h`: the rules. Which moves are legal, check, and writing moves such as `Nxf3+`.
+- `ChessBot.h`: chooses the moves and the thinking time of both players.
+- `ChessMatch.h`: one game. The clocks, the list of moves, how it ended and why.
+
+`conductMatch` in `ClubManager.h` plays the game and gives the points to its winner. The page only shows it:
+`web/board.js` draws the board, `web/pieces.js` the pieces, and `web/match.js` runs the match screen.
+
     browser (web/)  --JSON requests-->  server.cpp  --function calls-->  ClubManager.h
 
 ## Run it
@@ -39,6 +48,7 @@ Press Ctrl+C in the server's window to stop it.
   The console program starts in its own folder, so it has its own file. To move your players over, copy the file while both programs are closed.
 - **Only this computer** can open the page. Other devices on your network can't.
 - **Without the server:** set `USE_SAMPLE_DATA` to `true` in `web/api.js` and open `web/index.html`.
+  Every screen except the match works, because only the C++ code can play chess.
 - **Routes:** listed in `web/API.md`. The server adds these errors to that list: `invalid_json` (400),
   `forbidden` (403), `unknown_route` (404), `unsupported_type` (415) and `server_error` (500).
 
@@ -47,6 +57,11 @@ Press Ctrl+C in the server's window to stop it.
 With the server built, from the repository folder:
 
     python tests/server_test.py ChessServer/ChessServer
+
+The chess rules, clocks and endings have their own test, which needs no server:
+
+    g++ -std=c++20 -O2 tests/ChessTest.cpp -o ChessTest
+    ./ChessTest
 
 ## Libraries
 

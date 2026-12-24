@@ -60,6 +60,63 @@ void sendList(Response& res, const playerListResult& list) {
     sendJson(res, 200, body);
 }
 
+json timeControlToJson(const timeControl& control) {
+    json j;
+    j["minutes"] = control.minutes;
+    j["increment"] = control.increment;
+    j["name"] = control.getName();
+    j["category"] = control.getCategory();
+    return j;
+}
+
+std::string endingCode(gameEnding ending) {
+    switch (ending) {
+    case gameEnding::checkmate: return "checkmate";
+    case gameEnding::timeout: return "timeout";
+    case gameEnding::stalemate: return "stalemate";
+    case gameEnding::repetition: return "repetition";
+    case gameEnding::fiftyMoves: return "fifty_moves";
+    case gameEnding::insufficientMaterial: return "insufficient_material";
+    case gameEnding::timeoutAgainstKing: return "timeout_draw";
+    default: return "unfinished";
+    }
+}
+
+// The whole game, so the page can show it without knowing any rules of chess
+json gameToJson(const chessGame& game) {
+    json j;
+    j["timeControl"] = timeControlToJson(game.control);
+    j["opening"] = game.opening;
+    j["ending"] = endingCode(game.ending);
+    j["title"] = game.title;
+    j["explanation"] = game.explanation;
+    j["highlight"]["move"] = game.highlightMove;
+    j["highlight"]["text"] = game.highlight;
+    j["durationMs"] = game.duration();
+    j["clocks"] = { game.clocks[0], game.clocks[1] };
+    j["start"] = game.startSquares;
+    j["moves"] = json::array();
+    for (int i = 0; i < game.moves.size(); i++) {
+        playedMove played = game.moves.at(i);
+        json m;
+        m["san"] = played.notation;
+        m["phase"] = played.phase;
+        m["from"] = played.move.from;
+        m["to"] = played.move.to;
+        if (played.rook.from != played.rook.to)
+            m["rook"] = { { "from", played.rook.from }, { "to", played.rook.to } };
+        if (played.captureSquare != -1)
+            m["captured"] = played.captureSquare;
+        if (played.checkedKing != -1)
+            m["check"] = played.checkedKing;
+        m["spentMs"] = played.spent;
+        m["clocks"] = { played.clocks[0], played.clocks[1] };
+        m["squares"] = played.squares;
+        j["moves"].push_back(m);
+    }
+    return j;
+}
+
 // Turns a failed clubManager result into the matching error reply
 void sendFailure(Response& res, const clubResult& result) {
     switch (result.status) {
@@ -75,6 +132,8 @@ void sendFailure(Response& res, const clubResult& result) {
         return sendError(res, 400, "invalid_k", result.message);
     case clubStatus::invalidRange:
         return sendError(res, 400, "invalid_range", result.message);
+    case clubStatus::invalidTime:
+        return sendError(res, 400, "invalid_time", result.message);
     case clubStatus::emptyName:
     case clubStatus::invalidName:
         return sendError(res, 400, "invalid_username", result.message);
@@ -156,6 +215,26 @@ bool readText(const json& body, Response& res, const std::string& field, std::st
     return true;
 }
 
+// Reads the optional "timeControl" of a match. clubManager checks whether the numbers make sense.
+bool readTimeControl(const json& body, Response& res, timeControl& control) {
+    if (!body.contains("timeControl"))
+        return true; // keeps the usual one
+    const json& given = body["timeControl"];
+    int* targets[] = { &control.minutes, &control.increment };
+    const char* fields[] = { "minutes", "increment" };
+    for (int i = 0; i < 2; i++) {
+        bool isNumber = given.is_object() && given.contains(fields[i]) && given[fields[i]].is_number_integer();
+        long long number = isNumber ? given[fields[i]].get<long long>() : 0;
+        // the limits only keep the number inside an int
+        if (!isNumber || number < -1000 || number > 1000) {
+            sendError(res, 400, "invalid_time", "The time control needs whole numbers for minutes and increment!");
+            return false;
+        }
+        *targets[i] = (int)number;
+    }
+    return true;
+}
+
 // ---------- Routes ----------
 
 void addRoutes(httplib::Server& server, clubManager& club) {
@@ -230,18 +309,31 @@ void addRoutes(httplib::Server& server, clubManager& club) {
         sendJson(res, 200, playerToJson(result.player));
     });
 
-    // Match
+    // The time controls to choose from
+    server.Get("/api/time-controls", [](const Request&, Response& res) {
+        json body;
+        body["presets"] = json::array();
+        myVector<timeControl> presets = timeControl::presets();
+        for (int i = 0; i < presets.size(); i++)
+            body["presets"].push_back(timeControlToJson(presets.at(i)));
+        body["maxMinutes"] = +timeControl::MAX_MINUTES;
+        body["maxIncrement"] = +timeControl::MAX_INCREMENT;
+        sendJson(res, 200, body);
+    });
+
+    // Match: player1 is White. The whole game is played here and the reply holds every move.
     server.Post("/api/matches", [&club](const Request& req, Response& res) {
         json body;
         std::string player1, player2;
+        timeControl control;
         if (!readBody(req, res, body) || !readText(body, res, "player1", player1) ||
-            !readText(body, res, "player2", player2))
+            !readText(body, res, "player2", player2) || !readTimeControl(body, res, control))
             return;
         std::lock_guard<std::mutex> guard(clubLock);
-        matchResult match = club.conductMatch(player1, player2);
+        matchResult match = club.conductMatch(player1, player2, control);
         if (!match.success())
             return sendFailure(res, match);
-        std::cout << match.message << std::endl;
+        std::cout << match.message << " " << match.game.explanation << std::endl;
         json reply;
         if (match.isDraw)
             reply["result"] = "draw";
@@ -250,6 +342,7 @@ void addRoutes(httplib::Server& server, clubManager& club) {
         reply["points"] = match.points;
         reply["player1"] = playerToJson(match.player1);
         reply["player2"] = playerToJson(match.player2);
+        reply["game"] = gameToJson(match.game);
         sendJson(res, 200, reply);
     });
 

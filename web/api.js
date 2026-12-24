@@ -63,7 +63,8 @@ const serverApi = {
   getTopPlayers: async (k) => (await request("GET", `/leaderboard/top?k=${k}`)).players,
   getNearby: async (username, k) =>
     (await request("GET", `/players/${inUrl(username)}/nearby?k=${k}`)).players,
-  playMatch: (player1, player2) => request("POST", "/matches", { player1, player2 }),
+  getTimeControls: () => request("GET", "/time-controls"),
+  playMatch: (player1, player2, timeControl) => request("POST", "/matches", { player1, player2, timeControl }),
   getEvents: async (order) => (await request("GET", `/events?order=${order}`)).players,
 };
 
@@ -198,31 +199,12 @@ const sampleApi = {
     return nearby;
   },
 
-  // Same chances as conductMatch: 30% player 1, 30% draw, 40% player 2.
-  async playMatch(username1, username2) {
-    const p1 = findSample(username1);
-    const p2 = findSample(username2);
-    if (p1 === p2) throw new ApiError("same_player", "A player can't play against themselves. Pick two players.");
-
-    const chance = Math.random();
-    let points = 10 + Math.floor(Math.random() * 21); // 10 to 30
-    let result;
-    if (chance >= 0.3 && chance < 0.6) {
-      result = "draw";
-      points = 0;
-      p1.draws++;
-      p2.draws++;
-    } else {
-      result = chance < 0.3 ? "player1" : "player2";
-      const [winner, loser] = result === "player1" ? [p1, p2] : [p2, p1];
-      winner.wins++;
-      winner.score += points;
-      loser.losses++;
-      loser.score -= points;
-    }
-    moveToFront(p1.id);
-    moveToFront(p2.id);
-    return { result, points, player1: toPlayer(p1), player2: toPlayer(p2) };
+  // A match is a real game of chess, and only the C++ code knows the rules.
+  async getTimeControls() {
+    throw new ApiError("needs_server", "Matches are played by the C++ server, so they don't work with sample data.");
+  },
+  async playMatch() {
+    return this.getTimeControls();
   },
 
   async getEvents(order) {

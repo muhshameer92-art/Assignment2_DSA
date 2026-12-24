@@ -20,6 +20,15 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ChessBoard.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ChessBot.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ChessMatch.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="person.h">
       <Filter>Source Files</Filter>
     </ClInclude>

@@ -3,6 +3,7 @@
 #include <string>
 #include "vector.h"
 #include "person.h"
+#include "ChessMatch.h"
 using namespace std;
 
 enum class clubStatus {
@@ -16,6 +17,7 @@ enum class clubStatus {
 	samePlayer,
 	invalidCount,
 	invalidRange,
+	invalidTime,
 	fileDamaged,
 	fileBlocked,
 	alreadyOpen
@@ -43,8 +45,9 @@ struct matchResult : clubResult {
 	bool isDraw;
 	string winner;//empty when the match is drawn
 	int points;//gained by the winner and lost by the loser, 0 for a draw
-	person player1;
-	person player2;
+	person player1;//played White
+	person player2;//played Black
+	chessGame game;//every move, the clocks and why the match ended
 	matchResult(clubStatus s = clubStatus::ok, string msg = "") : clubResult(s, msg) {
 		isDraw = false;
 		points = 0;

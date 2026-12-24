@@ -85,6 +85,9 @@
   <ItemGroup>
     <ClInclude Include="third_party\httplib.h" />
     <ClInclude Include="third_party\json.hpp" />
+    <ClInclude Include="..\Assignment2_DSA\ChessBoard.h" />
+    <ClInclude Include="..\Assignment2_DSA\ChessBot.h" />
+    <ClInclude Include="..\Assignment2_DSA\ChessMatch.h" />
     <ClInclude Include="..\Assignment2_DSA\ChessPlayerDirectory.h" />
     <ClInclude Include="..\Assignment2_DSA\ClubManager.h" />
     <ClInclude Include="..\Assignment2_DSA\ClubResult.h" />

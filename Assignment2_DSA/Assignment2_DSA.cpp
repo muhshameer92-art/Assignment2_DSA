@@ -75,6 +75,9 @@ void showMatch(const matchResult& result) {
     cout << result.message << endl;
     if (!result.success())
         return;
+    cout << result.game.title << " after " << (result.game.moves.size() + 1) / 2 << " moves (" << result.game.opening << ", "
+        << result.game.control.getName() << " " << result.game.control.getCategory() << ")" << endl;
+    cout << result.game.explanation << endl;
     cout << result.player1 << endl;
     cout << result.player2 << endl;
 }
