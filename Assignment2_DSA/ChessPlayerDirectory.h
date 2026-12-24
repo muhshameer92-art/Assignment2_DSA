@@ -2,6 +2,7 @@
 #include<iostream>
 #include<string>
 #include "person.h"
+#include "vector.h"
 using namespace std;
 class chessPlayerDirectory {
 	struct playerRecord {
@@ -117,6 +118,28 @@ class chessPlayerDirectory {
 		if (username < high)
 			rangeHelper(node->right, low, high);
 	}
+	void collectInOrder(playerRecord* node, myVector<person*>& result) {
+		if (!node)
+			return;
+		collectInOrder(node->left, result);
+		result.push_back(node->player);
+		collectInOrder(node->right, result);
+	}
+	void collectRange(playerRecord* node, string low, string high, myVector<person*>& result) {
+		if (!node)
+			return;
+
+		string username = node->player->getUsername();
+
+		if (username > low)
+			collectRange(node->left, low, high, result);
+
+		if (username >= low && username <= high)
+			result.push_back(node->player);
+
+		if (username < high)
+			collectRange(node->right, low, high, result);
+	}
 	void destroy(playerRecord* node) {
 		if (!node)
 			return;
@@ -164,5 +187,14 @@ public:
 
 		return result->player;
 	}
-	
+	myVector<person*> getInOrder() {
+		myVector<person*> result;
+		collectInOrder(root, result);
+		return result;
+	}
+	myVector<person*> getRange(string low, string high) {
+		myVector<person*> result;
+		collectRange(root, low, high, result);
+		return result;
+	}
 };

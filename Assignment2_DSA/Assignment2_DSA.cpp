@@ -1,5 +1,6 @@
 //Test file
 #include <iostream>
+#include <string>
 #include "ClubManager.h"
 using namespace std;
 
@@ -7,6 +8,8 @@ using namespace std;
 void generatePrompt();
 int takeInput();
 bool takeNumber(int& number);
+string takeName();
+void showMatch(const matchResult& result);
 void processRequest(int choice, clubManager& manager);
 //request loop
 int main()
@@ -62,6 +65,18 @@ bool takeNumber(int& number) {
     cin.ignore(1000, '\n');
     return true;
 }
+string takeName() {
+    string name;
+    getline(cin, name);//whole line, so extra words never reach the menu as commands
+    return name;
+}
+void showMatch(const matchResult& result) {
+    cout << result.message << endl;
+    if (!result.success())
+        return;
+    cout << result.player1 << endl;
+    cout << result.player2 << endl;
+}
 void processRequest(int choice, clubManager& manager) {
     string name;
     string other;
@@ -72,25 +87,25 @@ void processRequest(int choice, clubManager& manager) {
         break;
     case 1:
         cout << "\nPlayer Username: ";
-        cin >> name;
-        manager.registerPlayer(name, 0, 0, 0, 0);
+        name = takeName();
+        cout << manager.registerPlayer(name, 0, 0, 0, 0).message << endl;
         break;
     case 2:
         cout << "\nPlayer Username: ";
-        cin >> name;
+        name = takeName();
         manager.revealPlayer(name);
         break;
     case 3:
         cout << "\nPlayer Username: ";
-        cin >> name;
-        manager.removePlayer(name);
+        name = takeName();
+        cout << manager.removePlayer(name).message << endl;
         break;
     case 4:
         cout << "\nFirst Player Username: ";
-        cin >> name;
+        name = takeName();
         cout << "Second Player Username: ";
-        cin >> other;
-        manager.conductMatch(name, other);
+        other = takeName();
+        showMatch(manager.conductMatch(name, other));
         break;
     case 5:
         cout << "\n1. Forward (Head -> Tail)\n2. Backward (Tail -> Head)\nYour choice: ";
@@ -121,9 +136,9 @@ void processRequest(int choice, clubManager& manager) {
             break;
         case 2:
             cout << "From: ";
-            cin >> name;
+            name = takeName();
             cout << "To: ";
-            cin >> other;
+            other = takeName();
             manager.revealDirectoryRange(name, other);
             break;
         default:
@@ -155,7 +170,7 @@ void processRequest(int choice, clubManager& manager) {
         break;
     case 8:
         cout << "\nPlayer Username: ";
-        cin >> name;
+        name = takeName();
         cout << "Number of opponents (k): ";
         if (!takeNumber(k)) {
             cout << "k must be a number!" << endl;
@@ -165,7 +180,7 @@ void processRequest(int choice, clubManager& manager) {
         break;
     case 9:
         cout << "\nPlayer Username: ";
-        cin >> name;
+        name = takeName();
         manager.revealPlayerByHash(name);
         break;
     case 10:

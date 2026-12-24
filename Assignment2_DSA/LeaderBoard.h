@@ -307,9 +307,9 @@ class leaderBoard {
 
 		return findByID(node->right, playerID);
 	}
-	vector<person*> K_nearby_Helper(int playerID, int k) {
+	myVector<person*> K_nearby_Helper(int playerID, int k) {
 
-		vector<person*> nearby;
+		myVector<person*> nearby;
 
 		if (k <= 0 || root == nullptr)
 			return nearby;
@@ -369,6 +369,20 @@ class leaderBoard {
 		cout << *node->player << endl;
 		printInReverse(node->left);
 	}
+	void collectInorder(scoreCard* node, myVector<person*>& result) {
+		if (!node)
+			return;
+		collectInorder(node->left, result);
+		result.push_back(node->player);
+		collectInorder(node->right, result);
+	}
+	void collectInReverse(scoreCard* node, myVector<person*>& result) {
+		if (!node)
+			return;
+		collectInReverse(node->right, result);
+		result.push_back(node->player);
+		collectInReverse(node->left, result);
+	}
 public:
 	leaderBoard() {
 		root = NULL;
@@ -411,9 +425,27 @@ public:
 			return;
 		cout << "Bottom Most Player's Record:\n" << *findMin(root)->player << endl;
 	}
-	vector<person*> Nearby_K_Opponents(int playerID, int k) {
+	myVector<person*> Nearby_K_Opponents(int playerID, int k) {
 		return K_nearby_Helper(playerID, k);
 	}
-
-	
+	myVector<person*> getAscending() {
+		myVector<person*> result;
+		collectInorder(root, result);
+		return result;
+	}
+	myVector<person*> getDescending() {
+		myVector<person*> result;
+		collectInReverse(root, result);
+		return result;
+	}
+	person* getHighest() {
+		if (!root)
+			return nullptr;
+		return findMax(root)->player;
+	}
+	person* getLowest() {
+		if (!root)
+			return nullptr;
+		return findMin(root)->player;
+	}
 };

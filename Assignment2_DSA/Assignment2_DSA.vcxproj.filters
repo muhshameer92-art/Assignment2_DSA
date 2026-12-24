@@ -44,5 +44,8 @@
     <ClInclude Include="MaxHeap.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="ClubResult.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

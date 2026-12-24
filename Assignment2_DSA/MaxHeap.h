@@ -2,6 +2,7 @@
 #pragma once
 #include <iostream>
 #include "person.h"
+#include "vector.h"
 using namespace std;
 
 class MaxHeap {
@@ -156,6 +157,16 @@ public:
 	// getSize gives the number of stored players, O(1)
 	int getSize() {
 		return size;
+	}
+	// getTopK returns the best k players in rank order from a temporary copy, O(n + k log n)
+	myVector<person*> getTopK(int k) {
+		myVector<person*> result;
+		MaxHeap temp(*this);
+		while (k > 0 && !temp.isEmpty()) {
+			result.push_back(temp.extractMax());
+			k--;
+		}
+		return result;
 	}
 	// displayTopK prints ranks 1 to k from a temporary copy, O(n + k log n)
 	void displayTopK(int k) {
