@@ -41,6 +41,9 @@
     <ClInclude Include="HashTable.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="Storage.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="MaxHeap.h">
       <Filter>Source Files</Filter>
     </ClInclude>

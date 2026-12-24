@@ -16,6 +16,7 @@ int main()
 {
     clubManager management;
     cout << "\n\t<<< WELCOME TO CHESS CLUB PORTAL >>>" << endl;
+    cout << management.openClub("club_data.txt").message << endl;
     int userResponse = 9;//arbitrary response
     while (userResponse != 0 && userResponse != 11) {
         generatePrompt();

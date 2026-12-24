@@ -150,6 +150,7 @@
     <ClInclude Include="MaxHeap.h" />
     <ClInclude Include="NoticeBoard.h" />
     <ClInclude Include="person.h" />
+    <ClInclude Include="Storage.h" />
     <ClInclude Include="vector.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

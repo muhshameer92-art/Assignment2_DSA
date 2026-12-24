@@ -13,6 +13,7 @@
 #include "HashTable.h"
 #include "MaxHeap.h"
 #include "ClubResult.h"
+#include "Storage.h"
 using namespace std;
 
 class clubManager {
@@ -24,6 +25,13 @@ private:
 	HashTable nameTable;
 	MaxHeap scoreHeap;
 	int nextPlayerID;
+	Storage storage;
+	string saveFile;//empty means nothing is saved
+	//saves after a change and adds a warning to the message if that fails
+	void autoSave(clubResult& result) {
+		if (saveFile != "" && !saveClub())
+			result.message += "\nWarning: this change could not be saved to " + saveFile + "!";
+	}
 	//removes spaces around the name and capitalizes it, so " ali" and "ALI" are the same user
 	string cleanName(string name) {
 		size_t first = name.find_first_not_of(" \t\r\n");
@@ -59,6 +67,52 @@ public:
 		for (int i = 0; i < players.size(); i++)
 			delete players.at(i);
 	}
+	// openClub loads the file into every structure and saves each later change to it, O(n^2)
+	// call it once at the start, a clubManager that never calls it keeps nothing
+	clubResult openClub(string fileName) {
+		if (players.size() > 0 || saveFile != "")
+			return clubResult(clubStatus::alreadyOpen, "A club is already open!");
+		myVector<person*> loaded;
+		myVector<person*> events;
+		int lastID = 0;
+		loadResult outcome = storage.load(fileName, loaded, events, lastID);
+		if (outcome == LOAD_BLOCKED)
+			return clubResult(clubStatus::fileBlocked, "Can't open " + fileName + ", changes will NOT be saved!");
+		if (outcome == LOAD_DAMAGED) {
+			string kept = storage.setAside(fileName);
+			if (kept == "")//never save over a file that might still be repaired
+				return clubResult(clubStatus::fileDamaged, fileName + " is damaged, changes will NOT be saved!");
+			saveFile = fileName;
+			return clubResult(clubStatus::fileDamaged, fileName + " is damaged, it was kept as " + kept + ". Starting an empty club.");
+		}
+		if (outcome == LOAD_MISSING) {
+			saveFile = fileName;
+			return clubResult(clubStatus::ok, "No saved club yet, starting a new one.");
+		}
+		if (loaded.size() > nameTable.getCapacity()) {
+			for (int i = 0; i < loaded.size(); i++)
+				delete loaded.at(i);
+			return clubResult(clubStatus::clubFull, fileName + " has more players than the hash table can hold, changes will NOT be saved!");
+		}
+		players = loaded;
+		nextPlayerID = lastID;
+		for (int i = 0; i < players.size(); i++) {
+			indexBST.insert(players.at(i));
+			rankingAVL.insert(players.at(i));
+			nameTable.insertPlayer(players.at(i));
+			scoreHeap.insert(players.at(i));
+		}
+		for (int i = 0; i < events.size(); i++)
+			list.push_back(events.at(i));//events come head first
+		saveFile = fileName;
+		return clubResult(clubStatus::ok, "Welcome back, " + to_string(players.size()) + " player(s) loaded.");
+	}
+	// saveClub writes the whole club to the open file, false if there is none or writing fails, O(n)
+	bool saveClub() {
+		if (saveFile == "")
+			return false;
+		return storage.save(saveFile, players, list.getForward(), nextPlayerID);
+	}
 	playerResult registerPlayer(string user, int scr, int win, int loss, int draw) {
 		user = cleanName(user);
 		if (user == "")
@@ -79,7 +133,9 @@ public:
 		rankingAVL.insert(p);
 		nameTable.insertPlayer(p);
 		scoreHeap.insert(p);
-		return playerResult(clubStatus::ok, "Player registered successfully!", *p);
+		playerResult result(clubStatus::ok, "Player registered successfully!", *p);
+		autoSave(result);
+		return result;
 	}
 	playerResult removePlayer(string user) {
 		user = cleanName(user);
@@ -102,6 +158,7 @@ public:
 		}
 		players = temp;
 		delete target;
+		autoSave(result);
 		return result;
 	}
 	matchResult conductMatch(string user1, string user2) {
@@ -162,6 +219,7 @@ public:
 		scoreHeap.rebuildHeap();
 		result.player1 = *p1;
 		result.player2 = *p2;
+		autoSave(result);
 		return result;
 	}
 	//find and get functions return the data, the reveal functions below them print it
@@ -319,6 +377,8 @@ public:
 		if (!found)
 			return playerResult(clubStatus::notFound, "Player not found!");
 		list.moveForward(found->getPlayerID());
-		return playerResult(clubStatus::ok, "Player brought forward!", *found);
+		playerResult result(clubStatus::ok, "Player brought forward!", *found);
+		autoSave(result);
+		return result;
 	}
 };

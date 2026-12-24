@@ -15,7 +15,10 @@ enum class clubStatus {
 	notFound,
 	samePlayer,
 	invalidCount,
-	invalidRange
+	invalidRange,
+	fileDamaged,
+	fileBlocked,
+	alreadyOpen
 };
 //base result: did it work, and the sentence to show the user
 struct clubResult {
