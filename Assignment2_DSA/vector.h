@@ -1,8 +1,9 @@
 #pragma once
 #include<iostream>
 using namespace std;
+//named myVector because std::vector is also visible through "using namespace std"
 template<class T>
-class vector {
+class myVector {
 	T* pl;
 	int currentCapacity;
 	int currentSize;
@@ -16,19 +17,19 @@ class vector {
 		currentCapacity *= 2;
 	}
 public:
-	vector() {
+	myVector() {
 		currentCapacity = 2;
 		pl = new T [currentCapacity];
 		currentSize = 0;
 	}
-	vector(const vector& vec) {
+	myVector(const myVector& vec) {
 		currentCapacity = vec.currentCapacity < 2 ? 2 : vec.currentCapacity;
 		currentSize = vec.currentSize < currentCapacity ? vec.currentSize : currentCapacity;
 		pl = new T[currentCapacity];
 		for (int i = 0; i < currentSize; i++)
 			pl[i] = vec.pl[i];
 	}
-	vector& operator=(const vector& other) {
+	myVector& operator=(const myVector& other) {
 
 		if (this == &other)
 			return *this;
@@ -44,7 +45,7 @@ public:
 		currentSize = n;
 		return *this;
 	}
-	~vector() {
+	~myVector() {
 		delete[]pl;
 	}
 	int size() const {

@@ -31,6 +31,7 @@ public:
         matchesPlayed = wins + losses + draws;
         level = max(1, int((wins + 0.5 * draws) / 5 + 1));
     }
+    person(const person& p) = default;
     int getWins() const {
         return wins;
     }

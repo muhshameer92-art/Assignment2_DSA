@@ -1,6 +1,7 @@
 #pragma once
 #include <iostream>
 #include "person.h"
+#include "vector.h"
 using namespace std;
 class NoticeBoard {
 	struct PlayerNode {
@@ -155,5 +156,17 @@ public:
 		cout << "(TAIL)\n\n || \n";
 		displayBackwardsHelper(tail->prev);
 		
+	}
+	myVector<person*> getForward() {
+		myVector<person*> result;
+		for (PlayerNode* curr = head->next; curr != tail; curr = curr->next)
+			result.push_back(curr->player);
+		return result;
+	}
+	myVector<person*> getBackward() {
+		myVector<person*> result;
+		for (PlayerNode* curr = tail->prev; curr != head; curr = curr->prev)
+			result.push_back(curr->player);
+		return result;
 	}
 };

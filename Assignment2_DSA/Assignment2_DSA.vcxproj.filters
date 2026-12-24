@@ -20,6 +20,15 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ChessBoard.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ChessBot.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ChessMatch.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="person.h">
       <Filter>Source Files</Filter>
     </ClInclude>
@@ -36,6 +45,18 @@
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="vector.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="HashTable.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Storage.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="MaxHeap.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ClubResult.h">
       <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>

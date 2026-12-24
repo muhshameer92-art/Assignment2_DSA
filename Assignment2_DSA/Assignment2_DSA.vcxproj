@@ -142,11 +142,18 @@
     <ClCompile Include="Assignment2_DSA.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ChessBoard.h" />
+    <ClInclude Include="ChessBot.h" />
+    <ClInclude Include="ChessMatch.h" />
     <ClInclude Include="ChessPlayerDirectory.h" />
     <ClInclude Include="ClubManager.h" />
+    <ClInclude Include="ClubResult.h" />
+    <ClInclude Include="HashTable.h" />
     <ClInclude Include="LeaderBoard.h" />
+    <ClInclude Include="MaxHeap.h" />
     <ClInclude Include="NoticeBoard.h" />
     <ClInclude Include="person.h" />
+    <ClInclude Include="Storage.h" />
     <ClInclude Include="vector.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

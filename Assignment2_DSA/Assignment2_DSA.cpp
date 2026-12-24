@@ -1,5 +1,6 @@
 //Test file
 #include <iostream>
+#include <string>
 #include "ClubManager.h"
 using namespace std;
 
@@ -7,14 +8,17 @@ using namespace std;
 void generatePrompt();
 int takeInput();
 bool takeNumber(int& number);
+string takeName();
+void showMatch(const matchResult& result);
 void processRequest(int choice, clubManager& manager);
 //request loop
 int main()
 {
     clubManager management;
     cout << "\n\t<<< WELCOME TO CHESS CLUB PORTAL >>>" << endl;
+    cout << management.openClub("club_data.txt").message << endl;
     int userResponse = 9;//arbitrary response
-    while (userResponse) {
+    while (userResponse != 0 && userResponse != 11) {
         generatePrompt();
         userResponse = takeInput();
         processRequest(userResponse, management);
@@ -22,7 +26,7 @@ int main()
     return 0;
 }
 void generatePrompt() {
-    cout << "\tHow can we serve you now? Press:(0-8) " << endl;
+    cout << "\tHow can we serve you now? Press:(1-11) " << endl;
     cout << "\\_______________________________________________________/\n";
     cout << "\t1. New Registeration" << endl;
     cout << "\t2. Find Player's Profile" << endl;
@@ -32,7 +36,10 @@ void generatePrompt() {
     cout << "\t6. Display Alphabetical Roaster" << endl;
     cout << "\t7. Display LeaderBoard" << endl;
     cout << "\t8. Find K-Nearest matchmacking opponents" << endl;
-    cout << "\t0. Quit" << endl;
+    cout << "\n--- PART B: FRIEND LOOKUP & TOP-K LEADERBOARD ---" << endl;
+    cout << "\t9. Find Player Profile (by Username - Hash Table O(1))" << endl;
+    cout << "\t10. Display Top-K Leaderboard (Max-Heap)" << endl;
+    cout << "\t11. Exit" << endl;
     cout << "\\______________________________________________________/\n";
 }
 int takeInput() {
@@ -59,6 +66,21 @@ bool takeNumber(int& number) {
     cin.ignore(1000, '\n');
     return true;
 }
+string takeName() {
+    string name;
+    getline(cin, name);//whole line, so extra words never reach the menu as commands
+    return name;
+}
+void showMatch(const matchResult& result) {
+    cout << result.message << endl;
+    if (!result.success())
+        return;
+    cout << result.game.title << " after " << (result.game.moves.size() + 1) / 2 << " moves (" << result.game.opening << ", "
+        << result.game.control.getName() << " " << result.game.control.getCategory() << ")" << endl;
+    cout << result.game.explanation << endl;
+    cout << result.player1 << endl;
+    cout << result.player2 << endl;
+}
 void processRequest(int choice, clubManager& manager) {
     string name;
     string other;
@@ -69,25 +91,25 @@ void processRequest(int choice, clubManager& manager) {
         break;
     case 1:
         cout << "\nPlayer Username: ";
-        cin >> name;
-        manager.registerPlayer(name, 0, 0, 0, 0);
+        name = takeName();
+        cout << manager.registerPlayer(name, 0, 0, 0, 0).message << endl;
         break;
     case 2:
         cout << "\nPlayer Username: ";
-        cin >> name;
+        name = takeName();
         manager.revealPlayer(name);
         break;
     case 3:
         cout << "\nPlayer Username: ";
-        cin >> name;
-        manager.removePlayer(name);
+        name = takeName();
+        cout << manager.removePlayer(name).message << endl;
         break;
     case 4:
         cout << "\nFirst Player Username: ";
-        cin >> name;
+        name = takeName();
         cout << "Second Player Username: ";
-        cin >> other;
-        manager.conductMatch(name, other);
+        other = takeName();
+        showMatch(manager.conductMatch(name, other));
         break;
     case 5:
         cout << "\n1. Forward (Head -> Tail)\n2. Backward (Tail -> Head)\nYour choice: ";
@@ -118,9 +140,9 @@ void processRequest(int choice, clubManager& manager) {
             break;
         case 2:
             cout << "From: ";
-            cin >> name;
+            name = takeName();
             cout << "To: ";
-            cin >> other;
+            other = takeName();
             manager.revealDirectoryRange(name, other);
             break;
         default:
@@ -152,13 +174,28 @@ void processRequest(int choice, clubManager& manager) {
         break;
     case 8:
         cout << "\nPlayer Username: ";
-        cin >> name;
+        name = takeName();
         cout << "Number of opponents (k): ";
         if (!takeNumber(k)) {
             cout << "k must be a number!" << endl;
             break;
         }
         manager.revealNearbyPlayers(name, k);
+        break;
+    case 9:
+        cout << "\nPlayer Username: ";
+        name = takeName();
+        manager.revealPlayerByHash(name);
+        break;
+    case 10:
+        cout << "\nHow many top players (k): ";
+        if (!takeNumber(k)) {
+            cout << "k must be a number!" << endl;
+            break;
+        }
+        manager.revealTopK(k);
+        break;
+    case 11:
         break;
     default:
         cout << "Invalid Choice!Try Again...\n";
