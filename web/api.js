@@ -6,7 +6,7 @@
 //   sampleApi  keeps players in memory, for trying the page without a server
 //   serverApi  asks the C++ server, using the routes in API.md
 
-const USE_SAMPLE_DATA = true; // set to false once the C++ server is running
+const USE_SAMPLE_DATA = false; // set to true to try the page without the C++ server
 
 // An error with a message that is safe to show to the user.
 class ApiError extends Error {

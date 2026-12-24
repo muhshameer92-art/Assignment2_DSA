@@ -4,4 +4,8 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="Assignment2_DSA/Assignment2_DSA.vcxproj" Id="683a4fd3-9e20-4927-bc92-c75478c39373" />
+  <Project Path="ChessServer/ChessServer.vcxproj" Id="5b0c6f0e-3f1d-4c0b-9a57-2d1f7e8a4c61">
+    <Platform Project="x64" />
+    <Build Solution="*|x86" Project="false" />
+  </Project>
 </Solution>
